@@ -1,6 +1,6 @@
 # Every skill is model-invoked
 
-Every `SKILL.md` in this repo is a skill, and every skill is **model-invoked**: you can type its name, the agent can start it when the task fits, and another skill can start it through the Skill tool. The skills ship for Claude Code only ([ADR 0007](./adr/0007-hero-forge-is-a-hard-fork.md)), so there is no second harness to configure.
+Every `SKILL.md` in this repo is a skill, and every skill is **model-invoked**. You can type its name, the agent can start it when the task fits, and another skill can start it through the Skill tool. The plugin ships for Claude Code ([ADR 0007](./adr/0007-hero-forge-is-a-hard-fork.md)).
 
 - No `SKILL.md` sets `disable-model-invocation`.
 - The `description` is **model-facing**: one quoted line that says what the skill does, then when an agent should start it ("Use when the user wants…, mentions…, asks for…"). It is the only text the agent sees before it starts the skill.
@@ -18,6 +18,10 @@ One recorded exception: the review pipeline's skills reach the helper CLI at `re
 This is about **operative** instructions: a skill's own steps telling the agent to go run another skill right now. Router prose that just names skills for a human to pick from (`ask-forge`, bucket `README.md`s) isn't invoking anything, so it keeps `/skill`-style names as plain labels.
 
 The Skill tool takes one skill per call. A step that needs two skills is two calls, not one call with two names: say so (`Call the Skill tool twice, for "grilling" and "domain-modeling"`), not "call it with X and Y," which reads as a single call taking both.
+
+## The Codex interview
+
+`scripts/install-codex-grill.ts` assembles one standalone Codex skill from `grill-with-docs/codex.md`, the bodies of `grilling` and `domain-modeling`, and the two document formats. Keep shared rules in those skills and Codex-specific adaptations in the template. The launcher selects the model for a new conversation. The skill itself runs on the model of its conversation.
 
 ## Passive vs active domain work
 
