@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import {
+  appendFileSync, chmodSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync,
+  realpathSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test, type TestContext } from 'node:test'
@@ -20,12 +23,10 @@ function fixture(t: TestContext) {
   return { home, bin, skill, run, install }
 }
 
-test('install and refresh one self-contained Codex skill from the two live disciplines', (t) => {
+test('install one self-contained Codex skill from the two live disciplines', (t) => {
   const { skill, install } = fixture(t)
-  for (let i = 0; i < 2; i++) {
-    const result = install()
-    assert.equal(result.status, 0, result.stderr)
-  }
+  const result = install()
+  assert.equal(result.status, 0, result.stderr)
   assert.deepEqual(readdirSync(dirname(skill)), ['forge-grill-with-docs'])
   const prompt = read(join(skill, 'SKILL.md'))
   assert.match(prompt, /^---\nname: forge-grill-with-docs\n/)
@@ -39,6 +40,45 @@ test('install and refresh one self-contained Codex skill from the two live disci
     assert.equal(read(join(skill, file)), read(join(scripts, '../skills/engineering/domain-modeling', file)))
   }
 })
+
+test('refresh restores the prompt, both formats and the executable launcher', (t) => {
+  const { skill, bin, install } = fixture(t)
+  const first = install()
+  assert.equal(first.status, 0, first.stderr)
+  const command = join(bin, 'forge-grill')
+  const files = [join(skill, 'SKILL.md'), join(skill, 'ADR-FORMAT.md'), join(skill, 'GLOSSARY-FORMAT.md'), command]
+  const current = files.map(read)
+  for (const file of files) appendFileSync(file, '\n# stale content\n')
+  chmodSync(command, 0o644)
+
+  const refresh = install()
+  assert.equal(refresh.status, 0, refresh.stderr)
+  assert.deepEqual(files.map(read), current)
+  assert.equal(statSync(command).mode & 0o777, 0o755)
+})
+
+for (const name of ['SKILL.md', 'ADR-FORMAT.md', 'GLOSSARY-FORMAT.md', 'forge-grill']) {
+  test(`refresh refuses a symlink at ${name} without changing its target`, (t) => {
+    const { home, skill, bin, install } = fixture(t)
+    const first = install()
+    assert.equal(first.status, 0, first.stderr)
+    const file = join(name === 'forge-grill' ? bin : skill, name)
+    const sentinel = join(home, 'sentinel')
+    // Keep ownership markers intact so only the symlink check rejects the refresh.
+    renameSync(file, sentinel)
+    appendFileSync(sentinel, '\n# keep this content\n')
+    chmodSync(sentinel, 0o644)
+    const before = read(sentinel)
+    symlinkSync(sentinel, file)
+
+    const refresh = install()
+    assert.equal(refresh.status, 1, refresh.stderr)
+    assert.ok(refresh.stderr.includes(file), refresh.stderr)
+    assert.ok(lstatSync(file).isSymbolicLink())
+    assert.equal(read(sentinel), before)
+    assert.equal(statSync(sentinel).mode & 0o777, 0o644)
+  })
+}
 
 test('forge-grill launches interactive Codex in the caller’s repo with one literal prompt', (t) => {
   const { home, bin, install, run } = fixture(t)
