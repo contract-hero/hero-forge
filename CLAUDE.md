@@ -21,10 +21,10 @@ No em-dashes anywhere in this repo's prose (`SKILL.md` files, docs, `README.md`,
 
 ## The hard fork
 
-This repo is `hero-forge`: Álvaro Lillo's hard fork of `mattpocock/skills`, for Claude Code only. It started as `hero-pocock`. [ADR 0007](./.agents/adr/0007-hero-forge-is-a-hard-fork.md) holds the rules. In short:
+This repo is `hero-forge`, Álvaro Lillo's hard fork of `mattpocock/skills`. It started as `hero-pocock`. [ADR 0007](./.agents/adr/0007-hero-forge-is-a-hard-fork.md) holds the rules, with one exception for the Codex interview.
 
 - `origin` is `contract-hero/hero-forge`. The `upstream` remote (`mattpocock/skills`) is read-only: never merge it, never rebase onto it. When one of Matt's changes is worth having, port it by hand on a branch of its own.
-- Any skill, Matt's included, may be changed or removed. Write the skills for Claude Code only.
+- Any skill, Matt's included, may be changed or removed. Write the plugin skills for Claude Code. The standalone Codex version of `grill-with-docs` shares the interview and domain instructions. See [.agents/invocation.md](./.agents/invocation.md).
 - `hooks/register.ts` adds the shared ask preamble to every hero-forge skill ([ADR 0003](./.agents/adr/0003-harness-specific-behaviour-ships-as-a-hook.md), for the reason ADR 0007 gives). It matches a skill by plugin name only, so adding, renaming or removing a skill needs no hook edit. Run `claude plugin validate .` and `claude plugin test .` after a change to `hooks/`.
 - The `version` in `.claude-plugin/plugin.json` is the one version. Bump it by hand for each change users should get: Claude Code reinstalls the plugin only when it changes. Record the change in `CHANGELOG.md`.
 

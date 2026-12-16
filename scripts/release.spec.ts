@@ -22,7 +22,7 @@ function repoFiles() {
     .filter((path) => path !== '' && existsSync(join(REPO, path)) && statSync(join(REPO, path)).isFile())
 }
 
-const changelogHeadings = () => read('CHANGELOG.md').match(/^## .*$/gm) ?? []
+const changelogHeadings = (): string[] => read('CHANGELOG.md').match(/^## .*$/gm) ?? []
 
 test('the plugin manifest names hero-forge at the newest changelog version', () => {
   const manifest = JSON.parse(read('.claude-plugin/plugin.json')) as { name: string; version: string }
@@ -76,7 +76,12 @@ test('the README is the hero-forge README: its title, the Claude Code install an
   assert.ok(readme.includes('/setup-forge'))
 })
 
-test('the README has no other-agent install, no invocation split and no copy of the upstream README', () => {
+test('the README includes the canonical standalone Codex interview instructions', () => {
+  const block = read('.agents/install-block.md').split('<canonical-block name="codex-grill">')[1]?.split('</canonical-block>')[0]?.trim()
+  assert.ok(block && read('README.md').includes(block))
+})
+
+test('the README has no skills.sh install, no invocation split and no copy of the upstream README', () => {
   const readme = read('README.md')
   assert.doesNotMatch(readme, /npx skills/)
   assert.doesNotMatch(readme, new RegExp(['Hero', 'Pocock'].join(' '), 'i'))
